@@ -1,27 +1,30 @@
 # Mine Blocks
 
-Mine Blocks is a small Minecraft item browser that retrieves item data from the Minecraft API and displays a randomly selected item, refreshing the selection every seven seconds.
+Mine Blocks is a small Minecraft item browser that retrieves item data from the Minecraft API and displays a randomly selected item, refreshing the selection every seven seconds while the page is visible.
 
 ## Features
 
 - Fetches item data from the Minecraft API
 - Displays an item's name, image, and description
 - Automatically selects another random item every seven seconds
+- Avoids immediately repeating the previous item when alternatives exist
+- Pauses automatic refresh while the browser tab is hidden
 - Loading, empty-response, and network-error states
 - Retry control with a guard against overlapping requests
-- Avoids immediately showing the same random item twice
 - Safe text rendering for API-provided content
+- Unit tests for item normalization and random selection
 
 ## Tech Stack
 
 - HTML
 - CSS
-- Vanilla JavaScript
+- Vanilla JavaScript ES modules
+- Node.js built-in test runner
 - [Minecraft API](https://minecraft-api.vercel.app/)
 
 ## Getting Started
 
-No package installation or build step is required.
+Requirements: Node.js 22 or later.
 
 Run a local static server from the project root:
 
@@ -30,6 +33,16 @@ python -m http.server 8000
 ```
 
 Open `http://localhost:8000`.
+
+## Tests
+
+Run the pure item utility tests:
+
+```bash
+node --test
+```
+
+The tests cover malformed API payloads, display fallback values, random selection, and avoiding consecutive repeats. They do not call the external API.
 
 ## API
 
@@ -50,11 +63,14 @@ minecraft-items-api/
 ├── src/
 │   ├── background.png
 │   └── logo.png
+├── tests/
+│   └── item-utils.test.mjs
 ├── index.html
-├── script.js
-└── style.css
+├── item-utils.mjs
+├── package.json
+└── script.js
 ```
 
 ## Continuous Integration
 
-GitHub Actions runs `node --check script.js` on pull requests and pushes to `main`. This checks JavaScript syntax only; live API availability is external to this repository.
+GitHub Actions checks JavaScript module syntax and runs the item utility tests on pull requests and pushes to `main`. External API availability and image-host availability still need a live network check.

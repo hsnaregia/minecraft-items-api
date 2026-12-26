@@ -16,5 +16,9 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Check JavaScript syntax
-        run: node --check script.js
+      - name: Check JavaScript module syntax
+        run: |
+          node --input-type=module --check < script.js
+          node --input-type=module --check < item-utils.mjs
+      - name: Test item utilities
+        run: node --test
