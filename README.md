@@ -8,7 +8,8 @@ Mine Blocks is a small Minecraft item browser that retrieves item data from the 
 - Displays an item's name, image, and description
 - Automatically selects another random item every seven seconds
 - Loading, empty-response, and network-error states
-- Retry control when the API request fails
+- Retry control with a guard against overlapping requests
+- Avoids immediately showing the same random item twice
 - Safe text rendering for API-provided content
 
 ## Tech Stack
@@ -53,3 +54,7 @@ minecraft-items-api/
 ├── script.js
 └── style.css
 ```
+
+## Continuous Integration
+
+GitHub Actions runs `node --check script.js` on pull requests and pushes to `main`. This checks JavaScript syntax only; live API availability is external to this repository.

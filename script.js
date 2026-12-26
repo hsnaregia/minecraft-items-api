@@ -2,7 +2,9 @@ const API_URL = 'https://minecraft-api.vercel.app/api/items';
 const REFRESH_INTERVAL = 7000;
 const container = document.getElementById('bottom-container');
 let items = [];
+let lastItemIndex = -1;
 let refreshTimer = null;
+let loading = false;
 
 function renderMessage(message, isError = false) {
   container.replaceChildren();
@@ -25,12 +27,16 @@ function renderItem(item) {
   const picture = document.createElement('div');
   picture.className = 'picture';
   const image = document.createElement('img');
-  image.src = item.image || '';
   image.alt = item.name || 'Minecraft item';
   image.loading = 'lazy';
-  image.addEventListener('error', () => {
-    image.hidden = true;
-  }, { once: true });
+  if (typeof item.image === 'string' && item.image.trim()) {
+    image.src = item.image;
+    image.addEventListener('error', () => {
+      image.hidden = true;
+    }, { once: true });
+  } else {
+    picture.hidden = true;
+  }
   picture.appendChild(image);
 
   const description = document.createElement('p');
@@ -43,11 +49,17 @@ function renderItem(item) {
 
 function showRandomItem() {
   if (!items.length) return;
-  const index = Math.floor(Math.random() * items.length);
+  let index = Math.floor(Math.random() * items.length);
+  if (items.length > 1 && index === lastItemIndex) {
+    index = (index + 1) % items.length;
+  }
+  lastItemIndex = index;
   renderItem(items[index]);
 }
 
 async function loadItems() {
+  if (loading) return;
+  loading = true;
   renderMessage('Loading Minecraft items…');
   try {
     const response = await fetch(API_URL);
@@ -59,8 +71,8 @@ async function loadItems() {
 
     items = data;
     showRandomItem();
-    if (refreshTimer !== null) clearInterval(refreshTimer);
-    refreshTimer = setInterval(showRandomItem, REFRESH_INTERVAL);
+    if (refreshTimer !== null) window.clearInterval(refreshTimer);
+    refreshTimer = window.setInterval(showRandomItem, REFRESH_INTERVAL);
   } catch (error) {
     console.error('Unable to load Minecraft items:', error);
     renderMessage('Could not load Minecraft items. Check your connection and try again.', true);
@@ -69,6 +81,8 @@ async function loadItems() {
     retry.textContent = 'Retry';
     retry.addEventListener('click', loadItems);
     container.appendChild(retry);
+  } finally {
+    loading = false;
   }
 }
 
