@@ -6,6 +6,20 @@ let lastItemIndex = -1;
 let refreshTimer = null;
 let loading = false;
 
+function stopAutoRefresh() {
+  if (refreshTimer !== null) {
+    window.clearInterval(refreshTimer);
+    refreshTimer = null;
+  }
+}
+
+function startAutoRefresh() {
+  stopAutoRefresh();
+  if (document.visibilityState === 'visible' && items.length) {
+    refreshTimer = window.setInterval(showRandomItem, REFRESH_INTERVAL);
+  }
+}
+
 function renderMessage(message, isError = false) {
   container.replaceChildren();
   const status = document.createElement('p');
@@ -60,6 +74,7 @@ function showRandomItem() {
 async function loadItems() {
   if (loading) return;
   loading = true;
+  stopAutoRefresh();
   renderMessage('Loading Minecraft items…');
   try {
     const response = await fetch(API_URL);
@@ -71,8 +86,7 @@ async function loadItems() {
 
     items = data;
     showRandomItem();
-    if (refreshTimer !== null) window.clearInterval(refreshTimer);
-    refreshTimer = window.setInterval(showRandomItem, REFRESH_INTERVAL);
+    startAutoRefresh();
   } catch (error) {
     console.error('Unable to load Minecraft items:', error);
     renderMessage('Could not load Minecraft items. Check your connection and try again.', true);
@@ -85,5 +99,14 @@ async function loadItems() {
     loading = false;
   }
 }
+
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') {
+    if (items.length) showRandomItem();
+    startAutoRefresh();
+  } else {
+    stopAutoRefresh();
+  }
+});
 
 loadItems();
