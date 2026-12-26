@@ -1,74 +1,75 @@
-// Fetch data from the API
-fetch("https://minecraft-api.vercel.app/api/items")
-  .then(response => {
-    if (!response.ok) {
-      throw new Error('Network response was not ok ' + response.statusText);
-    }
-    return response.json();
-  })
-  .then(data => {
+const API_URL = 'https://minecraft-api.vercel.app/api/items';
+const REFRESH_INTERVAL = 7000;
+const container = document.getElementById('bottom-container');
+let items = [];
+let refreshTimer = null;
 
-    startFetching(data, handleFilteredData);
-})
-
-
-
-
-// Function to generate random numbers and call the provided callback after a delay
-function startFetching(data, callback) {
-    function fetchAndUpdate() {
-        let randomnum = Math.trunc(Math.random() * data.length); // Ensure the number is within the data array's length
-        callback(data, randomnum);  
-        setTimeout(fetchAndUpdate, 7000);
-    }
-
-    // Start the first call
-    fetchAndUpdate();
+function renderMessage(message, isError = false) {
+  container.replaceChildren();
+  const status = document.createElement('p');
+  status.className = isError ? 'error-message' : 'loading-message';
+  status.setAttribute('role', isError ? 'alert' : 'status');
+  status.textContent = message;
+  container.appendChild(status);
 }
 
+function renderItem(item) {
+  container.replaceChildren();
+  const box = document.createElement('article');
+  box.className = 'box';
 
+  const name = document.createElement('h2');
+  name.className = 'name';
+  name.textContent = item.name || 'Name not available';
 
+  const picture = document.createElement('div');
+  picture.className = 'picture';
+  const image = document.createElement('img');
+  image.src = item.image || '';
+  image.alt = item.name || 'Minecraft item';
+  image.loading = 'lazy';
+  image.addEventListener('error', () => {
+    image.hidden = true;
+  }, { once: true });
+  picture.appendChild(image);
 
-function handleFilteredData(data, randomNumber) {
-    if (data[randomNumber]) {
-        console.log("Selected item:", data[randomNumber]);
-        createContent(data[randomNumber]); 
-    } else {
-        console.log("No item found at index:", randomNumber);
+  const description = document.createElement('p');
+  description.className = 'about';
+  description.textContent = item.description || 'No description available';
+
+  box.append(name, picture, description);
+  container.appendChild(box);
+}
+
+function showRandomItem() {
+  if (!items.length) return;
+  const index = Math.floor(Math.random() * items.length);
+  renderItem(items[index]);
+}
+
+async function loadItems() {
+  renderMessage('Loading Minecraft items…');
+  try {
+    const response = await fetch(API_URL);
+    if (!response.ok) throw new Error(`API request failed (${response.status})`);
+    const data = await response.json();
+    if (!Array.isArray(data) || data.length === 0) {
+      throw new Error('The API returned no items.');
     }
+
+    items = data;
+    showRandomItem();
+    if (refreshTimer !== null) clearInterval(refreshTimer);
+    refreshTimer = setInterval(showRandomItem, REFRESH_INTERVAL);
+  } catch (error) {
+    console.error('Unable to load Minecraft items:', error);
+    renderMessage('Could not load Minecraft items. Check your connection and try again.', true);
+    const retry = document.createElement('button');
+    retry.type = 'button';
+    retry.textContent = 'Retry';
+    retry.addEventListener('click', loadItems);
+    container.appendChild(retry);
+  }
 }
 
-// Function to create and insert HTML content
-function createContent(item) {
-    const container = document.getElementById('bottom-container');
-    
-    // Clear previous content
-    container.innerHTML = '';
-
-    // Create elements
-    const box = document.createElement('div');
-    box.className = 'box';
-
-    const nameDiv = document.createElement('div');
-    nameDiv.className = 'name';
-    nameDiv.textContent = item.name || 'Name not available'; // Use item.name if available
-
-    const pictureDiv = document.createElement('div');
-    pictureDiv.className = 'picture';
-    const img = document.createElement('img');
-    img.src = item.image || 'https://via.placeholder.com/600x400'; // Fallback image if item.image is not available
-    img.alt = item.name || 'No description';
-    pictureDiv.appendChild(img);
-
-    const aboutDiv = document.createElement('div');
-    aboutDiv.className = 'about';
-    aboutDiv.textContent = item.description || 'No description available'; // Use item.description if available
-
-    // Append elements to the box
-    box.appendChild(nameDiv);
-    box.appendChild(pictureDiv);
-    box.appendChild(aboutDiv);
-
-    // Append the box to the container
-    container.appendChild(box);
-}
+loadItems();
